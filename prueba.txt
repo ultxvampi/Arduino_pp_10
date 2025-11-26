@@ -1,0 +1,113 @@
+const int LED_1 =  2;
+const int LED_2 = 3;
+const int LED_3 =  4;
+
+const int BTN = 6; // no es de la contraseña
+const int BTN1 = 7;
+const int BTN2 = 8;
+const int BTN3 = 9;
+ int posicion = 0;
+ bool desbloqueado = false;
+
+
+
+void setup() {
+  //botones
+  pinMode(BTN, INPUT_PULLUP);
+  pinMode(BTN1, INPUT_PULLUP);
+  pinMode(BTN2, INPUT_PULLUP);
+  pinMode(BTN3, INPUT_PULLUP);
+  // leds
+  pinMode(LED_1,OUTPUT);
+  pinMode(LED_2,OUTPUT);
+  pinMode(LED_3,OUTPUT);
+  
+  Serial.begin(9600);
+  Serial.println("Candado reiniciado");
+  posicion = 0;
+  desbloqueado = false;
+  digitalWrite(LED_1,LOW);
+  digitalWrite(LED_2,LOW);
+  digitalWrite(LED_3,LOW);
+
+}
+
+void loop() {
+  // Si el candado está desbloqueado, solo se espera el botón de reinicio
+  if (desbloqueado) {
+    if (digitalRead(BTN) == LOW) {   // presionado con pull-up
+      posicion = 0;
+      desbloqueado = false;
+      digitalWrite(LED_1, LOW);
+      digitalWrite(LED_2, LOW);
+      digitalWrite(LED_3, LOW);
+      Serial.println("Candado reiniciado. Esperando secuencia...");
+      delay(250);
+    }
+    return;
+  }
+
+  // Revisar primero si se presiona el botón de reinicio
+  if (digitalRead(BTN) == LOW) {   // presionado
+    posicion = 0;
+    desbloqueado = false;
+    digitalWrite(LED_1, LOW);
+    digitalWrite(LED_2, LOW);
+    digitalWrite(LED_3, LOW);
+    Serial.println("Candado reiniciado manualmente. Esperando secuencia...");
+    delay(250);
+    return;
+  }
+
+  // Detectar si se presionó alguno de los tres botones de la secuencia
+  int botonPresionado = 0;
+
+  if (digitalRead(BTN1) == LOW) {
+    botonPresionado = 1;
+  } else if (digitalRead(BTN2) == LOW) {
+    botonPresionado = 2;
+  } else if (digitalRead(BTN3) == LOW) {
+    botonPresionado = 3;
+  }
+
+  if (botonPresionado == 0) {
+    return;
+  }
+
+  Serial.print("Boton presionado: ");
+  Serial.println(botonPresionado);
+
+  bool correcto = false;
+
+  if (posicion == 0) {
+    if (botonPresionado == 1) correcto = true;
+  } else if (posicion == 1) {
+    if (botonPresionado == 3) correcto = true;
+  } else if (posicion == 2) {
+    if (botonPresionado == 2) correcto = true;
+  }
+
+  if (correcto) {
+    posicion++;
+    Serial.print("Posicion correcta, ahora posicion = ");
+    Serial.println(posicion);
+
+    if (posicion == 3) {
+      desbloqueado = true;
+      digitalWrite(LED_1, HIGH);
+      digitalWrite(LED_2, HIGH);
+      digitalWrite(LED_3, HIGH);
+      Serial.println("Candado desbloqueado. LEDs encendidos.");
+    }
+  } else {
+    Serial.println("Error en la secuencia, se reinicia el candado.");
+    posicion = 0;
+    desbloqueado = false;
+    digitalWrite(LED_1, LOW);
+    digitalWrite(LED_2, LOW);
+    digitalWrite(LED_3, LOW);
+  }
+
+  delay(250);
+}
+// :3
